@@ -1,14 +1,15 @@
 import { GENRES, SORT_FIELDS } from '../constants.js';
 
-export default function Filters({ filters, onChange }) {
+export default function Filters({ filters, authors, onChange }) {
   // Always build a NEW filters object; never mutate the old one.
-  const update = (name) => (event) => onChange({ ...filters, [name]: event.target.value });
+  // Any change of a control goes back to the first page.
+  const update = (name) => (event) => onChange({ ...filters, [name]: event.target.value, page: 1 });
 
   return (
     <section className="panel filters" aria-label="Search and filters">
       <label>
         Search
-        <input type="search" placeholder="Title or author" value={filters.q} onChange={update('q')} />
+        <input type="search" placeholder="Title" value={filters.q} onChange={update('q')} />
       </label>
       <label>
         Genre
@@ -16,6 +17,15 @@ export default function Filters({ filters, onChange }) {
           <option value="">All genres</option>
           {GENRES.map((genre) => (
             <option key={genre} value={genre}>{genre}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Author
+        <select value={filters.author} onChange={update('author')}>
+          <option value="">All authors</option>
+          {authors.map((author) => (
+            <option key={author.id} value={author.id}>{author.name}</option>
           ))}
         </select>
       </label>
