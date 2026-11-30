@@ -2,7 +2,7 @@ export default function StatsPanel({ stats, error }) {
   return (
     <section className="panel" aria-label="Statistics">
       <h2>Statistics</h2>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{error.message}</p>}
       {!stats && !error && <p>Loading statistics…</p>}
       {stats && (
         <>
