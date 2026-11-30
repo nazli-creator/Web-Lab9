@@ -2,11 +2,18 @@ export default function BookItem({ book, busy, onToggleRead, onRate, onEdit, onD
   return (
     <li className={`book ${book.read ? 'is-read' : ''}`}>
       <div className="book-info">
-        <strong>{book.title}</strong> <span>by {book.author}</span>
+        <strong>{book.title}</strong> <span>by {book.author.name}</span>
         <div className="meta">
           {book.year} · {book.genre} · {book.read ? 'read' : 'unread'} ·{' '}
           {book.rating === null ? 'not rated' : `rating ${book.rating}/5`}
         </div>
+        {book.tags.length > 0 && (
+          <ul className="tags" aria-label="Tags">
+            {book.tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="book-actions">
         <button type="button" disabled={busy} onClick={() => onToggleRead(book)}>
