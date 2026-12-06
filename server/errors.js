@@ -1,9 +1,11 @@
 // The ONE place where database errors become HTTP answers. Every route uses it.
 
-const DUPLICATE_MESSAGES = {
-  title: 'A book with the same title and author already exists',
-  name: 'An author with this name already exists',
-};
+// The duplicate message is chosen by the field that is in the violated unique index.
+const DUPLICATE_MESSAGES = [
+  ['email', 'An account with this e-mail already exists'],
+  ['title', 'You already have a book with the same title and author'],
+  ['name', 'An author with this name already exists'],
+];
 
 /**
  * Returns { status, body } for a ValidationError (400), a CastError (400) or a
@@ -19,8 +21,9 @@ export function translateError(err) {
     return { status: 400, body: { error: `Invalid value for "${err.path}"` } };
   }
   if (err?.code === 11000) {
-    const key = Object.keys(err.keyPattern ?? {})[0];
-    return { status: 409, body: { error: DUPLICATE_MESSAGES[key] ?? 'Duplicate value' } };
+    const keys = Object.keys(err.keyPattern ?? {});
+    const match = DUPLICATE_MESSAGES.find(([key]) => keys.includes(key));
+    return { status: 409, body: { error: match ? match[1] : 'Duplicate value' } };
   }
   return null;
 }
