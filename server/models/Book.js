@@ -25,6 +25,13 @@ const bookSchema = new mongoose.Schema(
       minLength: [1, '"title" must be between 1 and 100 characters'],
       maxLength: [100, '"title" must be between 1 and 100 characters'],
     },
+    // The user who owns the book. Always set by the server from the token, never from the body.
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: [true, '"owner" is required'],
+      immutable: true, // an owner can never be changed after creation
+    },
     // Referenced (not embedded): authors are their own resource, shared by many books.
     author: {
       type: mongoose.Schema.Types.ObjectId,
@@ -88,7 +95,8 @@ const bookSchema = new mongoose.Schema(
 
 bookSchema.set('toJSON', { transform });
 
-// Same title (case-insensitive) + same author = duplicate. Enforced by MongoDB itself.
-bookSchema.index({ title: 1, author: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
+// Same title (case-insensitive) + same author = duplicate, but PER OWNER: two users may both
+// have "Dune" by the same author, one user may not have it twice. Enforced by MongoDB itself.
+bookSchema.index({ owner: 1, title: 1, author: 1 }, { unique: true, collation: { locale: 'en', strength: 2 } });
 
 export default mongoose.model('Book', bookSchema);
