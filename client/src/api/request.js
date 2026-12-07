@@ -3,6 +3,20 @@
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
+// The session's token lives here (set by AuthContext), so every request can send it
+// without any component having to know about headers.
+let token = null;
+let onUnauthorized = null;
+
+export function setToken(value) {
+  token = value;
+}
+
+/** Registers the function called when the API answers 401 for a request that carried a token. */
+export function setUnauthorizedHandler(handler) {
+  onUnauthorized = handler;
+}
+
 /** An error answered by the server: keeps the status and the validation details. */
 export class ApiError extends Error {
   constructor(message, { status, details = [] } = {}) {
@@ -15,15 +29,20 @@ export class ApiError extends Error {
 
 /**
  * - sets Content-Type only when there is a body
+ * - sends "Authorization: Bearer <token>" when a token exists
+ * - on a 401 for a request that carried a token, calls the unauthorized handler (log out)
  * - checks response.ok and turns the server's { error, details } into an ApiError
  * - returns { data, headers }; data is null for 204 (no body to parse)
  */
 export async function requestWithHeaders(path, { method = 'GET', body, signal } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const sentToken = token; // remember which token this request used
+  if (sentToken) headers.Authorization = `Bearer ${sentToken}`;
+
   const options = { method, signal };
-  if (body !== undefined) {
-    options.headers = { 'Content-Type': 'application/json' };
-    options.body = JSON.stringify(body);
-  }
+  if (Object.keys(headers).length > 0) options.headers = headers;
+  if (body !== undefined) options.body = JSON.stringify(body);
 
   let response;
   try {
@@ -40,6 +59,10 @@ export async function requestWithHeaders(path, { method = 'GET', body, signal } 
     data = await response.json();
   } catch {
     // body was not JSON; fall through to the generic message below
+  }
+
+  if (response.status === 401 && sentToken && onUnauthorized) {
+    onUnauthorized(); // the token was rejected (expired, tampered, user deleted): end the session
   }
 
   if (!response.ok) {
